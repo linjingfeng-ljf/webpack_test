@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= htmlWebpackPlugin.options.title %></title>
+  </head>
+  <body>
+    <!-- 后端模板 ejs ，接收来自 webpack.config.js 的传参 -->
+    <div><%= htmlWebpackPlugin.options.date %></div>
+
+    <!-- 查看参数 htmlWebpackPlugin ，有两个大的属性 files options -->
+    <% for(var key in htmlWebpackPlugin.files){ %> <%= key %> : <%= JSON.stringify(htmlWebpackPlugin.files[key]) %> <% }
+    %>
+    <br />
+    <% for(var key in htmlWebpackPlugin.options){ %> <%= key %> : <%= JSON.stringify(htmlWebpackPlugin.options[key]) %>
+    <% } %>
+    <br />
+
+    <!-- 在最下面引入了公共的打包后的 .js 文件的直接代码，针对每一个 .html 文件，还有相应的 .js 文件 -->
+    <!-- 处理方式有两种，方法一：在 webpack.config.js 文件里面，配置属性 inject: true ，然后只传相应的代码文件 chunks 属性（打包之后的 b.html） -->
+    <!-- 方法二：在 webpack.config.js 文件里面，配置属性 inject: false ，不过还是需要传相应的代码文件 chunks 属性（打包之后的 c.html） -->
+    <% for(var k in htmlWebpackPlugin.files.js){ %>
+    <script type="text/javascript" src="<%= htmlWebpackPlugin.files.js[k] %>"></script>
+    <% } %>
+  </body>
+  <!-- 调用未打包的文件，这里的 require 是不起作用的，例如调用不了 .css 文件等，调用失败 -->
+  <!-- <script src="./hello.js"></script> -->
+
+  <!-- 调用打包的文件，这里所有的文件（.css .js）都在里面了，调用成功 -->
+  <!-- 如果在 webpack.config.js 引用了插件 html-webpack-plugin ，那么就不需要下面的引用了 -->
+  <!-- <script src="./dist/hello.js"></script> -->
+
+  <!-- 拿到当前文件调用的打包后的 .js 文件 -->
+  <!-- <script type="text/javascript">
+
+    // 正则表达式，只匹配 js/hello 的 .js 文件
+    var regex = /^(.*\/)?js\/hello(\.|-)/
+
+    // 存放每一个调用的打包后的 .js 文件
+    var arr=[]
+
+    <% for(var key in htmlWebpackPlugin.files.js){ %>
+      arr.push(<%= JSON.stringify(htmlWebpackPlugin.files.js[key]) %>)
+    <% } %>
+
+    // 遍历打包后的所有 .js 文件，通过正则表达式，找到 js/hello.js
+    arr.forEach(item=>{
+        if(regex.test(item)){
+            console.log(item)
+        }
+    })
+  </script> -->
+
+  <!-- 下面这种方式，是将打包后的 .js 文件里面的内容，直接引入到当前的 .html 文件中，避免使用 script 标签的 src 属性，提升加载速度 -->
+  <!-- compilation.assets[].source() 是 webpack 源码的内容，[] 里面就是具体需要引入的打包文件 -->
+  <!-- [] 里面的是 htmlWebpackPlugin.options.title ，它在 webpack.config.js 里面已经写好规定的字符串了，title: 'js/hello.js' -->
+  <!-- htmlWebpackPlugin.options.title 就是 'js/hello.js' ，表示将 hello.js 打包后的代码直接放到这里 -->
+  <script type="text/javascript">
+    // compilation.assets[].source() 的前面不能写代码了，否则在浏览器打开页面时，会报错
+    <%= compilation.assets[htmlWebpackPlugin.options.title].source() %>
+    // compilation.assets[].source() 的后面则可以写代码
+    console.log('在后面写代码')
+  </script>
+</html>
